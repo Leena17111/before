@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+ortools
+openai
+python-multipart
+pillow
+pytesseract
+pytest
+httpx
