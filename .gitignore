@@ -9,3 +9,10 @@ test-results/
 .npmrc
 .venv/
 api/mobilenet.onnx
+
+.vercel/
+.supabase/
+supabase/.temp/
+*.pem
+*.key
+.secrets/

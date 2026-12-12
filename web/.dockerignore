@@ -4,3 +4,8 @@ node_modules
 .npmrc
 test-results
 *.tsbuildinfo
+
+.vercel
+*.pem
+*.key
+.secrets
