@@ -1,0 +1,7 @@
+public/local-auth/
+.env*
+.npmrc
+.next/
+node_modules/
+test-results/
+*.tsbuildinfo

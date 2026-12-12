@@ -615,6 +615,7 @@ export default function Page() {
     </>
   );
   async function call(path: string, body: FormData | object) {
+    if (res.status === 404) throw Error("Backend setup is still in progress. Please try again later.");
     const form = body instanceof FormData;
     const res = await fetch("/service/" + path, {
       method: "POST",
