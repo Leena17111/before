@@ -49,6 +49,7 @@ export type Asset = {
   model?: string;
   purchased?: string;
   warranty?: string;
+  renewal?: string;
   price?: number;
   usage: [string, number][];
 };

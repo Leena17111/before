@@ -1,4 +1,5 @@
 "use client";
+import Photo from "./photo";
 import Reminders from "./reminders";
 import { useState, useEffect, ReactNode } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -1575,7 +1576,16 @@ export default function Page() {
           <p>
             Purchase · {fmt(asset.purchased || "", true)} · {money(asset.price)}
             <br />
-            Warranty expiry · {fmt(asset.warranty || "", true)}
+            {asset.cat === "Subscriptions"
+              ? "Next renewal"
+              : "Warranty expiry"}{" "}
+            ·{" "}
+            {fmt(
+              (asset.cat === "Subscriptions"
+                ? asset.renewal
+                : asset.warranty) || "",
+              true,
+            )}
             <br />
             Recorded expenses ·{" "}
             {money(
@@ -1633,6 +1643,39 @@ export default function Page() {
       )}
       {asset && modal.endsWith("belonging") && (
         <>
+          {modal === "Add belonging" && (
+            <Photo
+              cloud={cloud}
+              call={call}
+              apply={(fields, previous) =>
+                A((current) => {
+                  if (!current || current.id !== asset.id) return current;
+                  const draft = { ...current };
+                  for (const key of [
+                    "name",
+                    "cat",
+                    "price",
+                    "renewal",
+                    "purchased",
+                    "warranty",
+                    "brand",
+                    "model",
+                  ] as const) {
+                    const fallback =
+                      key === "cat" ? "Home" : key === "name" ? "" : undefined;
+                    if (
+                      current[key] === (previous[key] ?? fallback) ||
+                      current[key] === undefined ||
+                      current[key] === ""
+                    ) {
+                      Object.assign(draft, { [key]: fields[key] ?? fallback });
+                    }
+                  }
+                  return draft;
+                })
+              }
+            />
+          )}
           {field("Name", asset.name, (v) => A({ ...asset, name: v }))}
           {field(
             "Category",
@@ -1641,26 +1684,39 @@ export default function Page() {
             "",
             categories,
           )}
-          {field("Brand", asset.brand, (v) => A({ ...asset, brand: v }))}
-          {field("Model", asset.model, (v) => A({ ...asset, model: v }))}
+          {asset.cat !== "Subscriptions" && (
+            <>
+              {field("Brand", asset.brand, (v) => A({ ...asset, brand: v }))}
+              {field("Model", asset.model, (v) => A({ ...asset, model: v }))}
+            </>
+          )}
           {field(
-            "Purchased",
+            asset.cat === "Subscriptions" ? "Start date" : "Purchased",
             asset.purchased,
             (v) => A({ ...asset, purchased: v }),
             "date",
           )}
           {field(
-            "Price (RM)",
+            asset.cat === "Subscriptions"
+              ? "Subscription price (RM)"
+              : "Price (RM)",
             asset.price,
             (v) => A({ ...asset, price: v }),
             "number",
           )}
-          {field(
-            "Warranty expiry",
-            asset.warranty,
-            (v) => A({ ...asset, warranty: v }),
-            "date",
-          )}
+          {asset.cat === "Subscriptions"
+            ? field(
+                "Next renewal",
+                asset.renewal,
+                (v) => A({ ...asset, renewal: v }),
+                "date",
+              )
+            : field(
+                "Warranty expiry",
+                asset.warranty,
+                (v) => A({ ...asset, warranty: v }),
+                "date",
+              )}
           <button
             className="primary"
             disabled={!asset.name.trim()}

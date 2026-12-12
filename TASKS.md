@@ -9,3 +9,5 @@
 - [x] Implement opt-in Resend and Web Push delivery with Cron queue. Provider delivery still requires hosted verification.
 - [ ] Extend document support beyond image uploads and add multi-page manuals, richer neglect analytics and localization beyond Malaysia. The current UI uses Radix primitives and custom CSS with Tailwind. It has no dark theme.
 - [ ] Verify hosted deployment, harden concurrency, rate limits and object cleanup before production.
+
+- [x] Add belonging from product photos, labels and subscription screenshots with editable review.

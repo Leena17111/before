@@ -31,3 +31,27 @@ test("student workflow", async ({ page: p }) => {
     p.getByText("Perodua Myvi service", { exact: true }),
   ).toBeVisible();
 });
+
+test("subscription screenshot autofills an editable draft", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  const click = (name: string) =>
+    p.getByRole("button", { name, exact: true }).click();
+  await click("My Life");
+  await click("Add belonging");
+  await p
+    .getByLabel("Belonging image")
+    .setInputFiles("public/subscription.png");
+  const dialog = p.getByRole("dialog");
+  await expect(dialog.getByLabel("Name")).toHaveValue("Spotify");
+  await expect(dialog.getByLabel("Category")).toHaveValue("Subscriptions");
+  await expect(dialog.getByLabel("Next renewal")).toHaveValue("2027-01-18");
+  await expect(dialog.getByLabel("Subscription price")).toHaveValue("15.9");
+  await dialog.getByLabel("Name").fill("Spotify Student");
+  await click("Save belonging");
+  await p.reload();
+  await click("My Life");
+  await p.getByText("Spotify Student").click();
+  await expect(p.getByText(/Next renewal · 18 Jan 2027/)).toBeVisible();
+});

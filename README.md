@@ -55,3 +55,9 @@ See [architecture, ER diagram and API](docs/architecture.md) and [implementation
 Run [002_delivery.sql](db/002_delivery.sql) after the base migration and enable [the Cron queue](db/cron.sql). Schedule a separate private Python 3.12 job to run `cd api && python delivery.py` daily at 00:10 UTC after installing api/requirements.txt. Supply SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY only to this job for delivery. Keep the service role out of the API and frontend.
 
 For email, configure RESEND_API_KEY and a verified RESEND_FROM in the worker and NEXT_PUBLIC_EMAIL_REMINDERS=on on the web build. For push, supply a VAPID key pair, the public part in NEXT_PUBLIC_VAPID_PUBLIC_KEY and the private base64url part in VAPID_PRIVATE_KEY on the worker. Set VAPID_SUBJECT to a mailto contact. Rebuild the web app, sign in and opt in under Settings. Delivery is off by default. Push supports one subscription per account and allowlisted Chrome, Firefox and Apple push hosts. Alerts are generic and use each outstanding calendar deadline once per channel. A mileage-only forecast does not enqueue a notification.
+
+## Add from an image
+
+In My Life → Add belonging, upload a PNG, JPEG or WebP (5 MB, 16 MP maximum), or use Take photo on supported phones. The demo also includes a sample subscription. Confirm the suggested details before saving. The image is processed without attaching it to the record. Subscription renewal dates appear in the passport. Add a responsibility separately for reminders.
+
+Tesseract reads visible text on the API server. For local development run `python install_vision.py` inside api to also recognize common household objects without credentials. The Docker image includes this step. It downloads and verifies the [ONNX Model Zoo MobileNetV2 model](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet) (Apache 2.0). Recognition covers a limited list of object types. Cloud AI mode uses OpenAI instead.

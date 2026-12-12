@@ -789,3 +789,44 @@ section > .link,
     font-size: 10px;
   }
 }
+.photoBox {
+  margin-top: 14px;
+  border: 1px dashed #a6bda9;
+  background: #f2f6ee;
+  padding: 14px;
+  border-radius: 14px;
+  display: grid;
+  gap: 10px;
+}
+.photoBox input[hidden] {
+  display: none;
+}
+.photoBox img {
+  height: 58px;
+  width: 58px;
+  object-fit: contain;
+  background: white;
+  border-radius: 9px;
+}
+.photoBox .actions {
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+.photoBox button {
+  padding: 9px 10px;
+  font-size: 13px;
+  flex: 1;
+}
+.photoBox [role="status"] {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 390px) {
+  .photoBox button {
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  .photoBox {
+    padding: 9px;
+  }
+}

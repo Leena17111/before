@@ -43,3 +43,15 @@ def test_push_targets():
     assert allowed("https://fcm.googleapis.com/fcm/send/example")
     assert not allowed("https://fcm.googleapis.com.attacker.example/send")
     assert not allowed("https://localhost/test")
+
+
+def test_product_label():
+    from belonging import read_label
+
+    assert read_label("Washing machine\nBrand: LG\nModel: ABC123") == dict(
+        cat="Home", name="Washing Machine", brand="LG", model="ABC123"
+    )
+    assert read_label("Netflix\nRM 35\nRenews sometime next year") == dict(
+        name="Netflix", cat="Subscriptions", price=35
+    )
+    assert read_label("unrelated text") == {}
