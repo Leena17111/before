@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: before-api
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /openapi.json

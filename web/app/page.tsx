@@ -59,6 +59,7 @@ import {
 } from "lucide-react";
 import {
   today,
+  next,
   days,
   shift,
   uid,
@@ -180,6 +181,8 @@ function field(
   );
 }
 export default function Page() {
+  const [linked, LinkTask] = useState(""),
+    [answer, Answer] = useState<{ answer: string; sources: string[] }>();
   const [data, D] = useState<Data>(),
     [user, U] = useState(""),
     [page, P] = useState(0),
@@ -212,6 +215,7 @@ export default function Page() {
     [life, Life] = useState(""),
     [checks, Checks] = useState<string[]>([]);
   useEffect(() => {
+    navigator.serviceWorker?.register("/sw.js").catch(() => {});
     (async () => {
       let d: Data;
       const u = (await db?.auth.getUser())?.data.user;
@@ -244,6 +248,7 @@ export default function Page() {
     }
   }, [toast]);
   if (!data) return <main>{toast || "Opening Before…"}</main>;
+  const cloud = !!user && process.env.NEXT_PUBLIC_AI === "on";
   const d = data,
     find = (id: string) => d.assets.find((a) => a.id === id),
     all = d.tasks
@@ -274,8 +279,10 @@ export default function Page() {
       Z(undefined);
       M("");
       T(msg);
+      return true;
     } catch {
       T("Save failed. Check storage or your connection.");
+      return false;
     }
   }
   const open = (a: Asset) => {
@@ -318,6 +325,25 @@ export default function Page() {
                 <details>
                   <summary>Document</summary>
                   <p>{l.doc}</p>
+                  {l.path && (
+                    <button
+                      className="link"
+                      onClick={async () => {
+                        const result = await db?.storage
+                          .from("before")
+                          .createSignedUrl(l.path!, 60);
+                        if (result?.data)
+                          window.open(
+                            result.data.signedUrl,
+                            "_blank",
+                            "noopener",
+                          );
+                        else T("Access unavailable");
+                      }}
+                    >
+                      Open original
+                    </button>
+                  )}
                 </details>
               )}
             </div>
@@ -590,7 +616,16 @@ export default function Page() {
     const form = body instanceof FormData;
     const res = await fetch("/service/" + path, {
       method: "POST",
-      headers: form ? {} : { "Content-Type": "application/json" },
+      headers: {
+        ...(form ? {} : { "Content-Type": "application/json" }),
+        ...(cloud && db
+          ? {
+              Authorization:
+                "Bearer " +
+                (await db.auth.getSession()).data.session?.access_token,
+            }
+          : {}),
+      },
       body: form ? body : JSON.stringify(body),
     });
     if (!res.ok) {
@@ -738,6 +773,8 @@ export default function Page() {
   );
   async function extract(f?: File) {
     const form = new FormData();
+    LinkTask("");
+    if (cloud) form.append("cloud", "true");
     if (f) {
       if (f.size > 5000000) throw Error("Choose an image under 5 MB.");
       const hash = Array.from(
@@ -843,7 +880,7 @@ export default function Page() {
       </>
     );
   }
-  function commitRows(log = false) {
+  async function commitRows(log = false) {
     if (
       rows.some(
         (t) =>
@@ -872,13 +909,25 @@ export default function Page() {
       return save({ ...d, tasks }, "Responsibilities added");
     }
     const first = rows[0];
+    const related = all.find((t) => t.id === linked && t.asset === first.asset);
+    if (km != null && km < 0) return T("Enter valid mileage.");
+    const path = user && file ? user + "/" + first.id : undefined;
+    if (path && file && db) {
+      const { error } = await db.storage
+        .from("before")
+        .upload(path, file, { upsert: true });
+      if (error) return T(error.message);
+    }
     const logs = rows.map((t) => ({
       id: t.id,
       asset: t.asset,
       name: t.name,
       date: t.date,
       cost: t.cost,
-      doc: [file?.name, ocr].join(" • "),
+      doc: [file?.name, ocr, t.name, t.date, money(t.cost)].join(" • "),
+      path,
+      task: t === first ? related?.id : undefined,
+      due: t === first ? related?.due : undefined,
       hash,
     }));
     const assets = d.assets.map((a) =>
@@ -896,15 +945,36 @@ export default function Page() {
                 : a.usage,
           },
     );
-    save({ ...d, assets, logs: [...logs, ...d.logs] }, "History updated");
+    const tasks = related
+      ? d.tasks.flatMap((t) =>
+          t.id !== related.id
+            ? [t.depends === related.id ? { ...t, depends: "" } : t]
+            : t.repeat === "Once"
+              ? []
+              : [
+                  {
+                    ...t,
+                    date: next(first.date, t.repeat, t.every),
+                    snooze: "",
+                    limit: km != null && t.interval ? km + t.interval : t.limit,
+                  },
+                ],
+        )
+      : d.tasks;
+    const saved = await save(
+      { ...d, tasks, assets, logs: [...logs, ...d.logs] },
+      "History updated",
+    );
+    if (!saved && path && db) await db.storage.from("before").remove([path]);
   }
   const scan = (
     <section>
       <h2>Scan a receipt or belonging</h2>
       <p>
-        Upload a clear photo. Review every detail before saving. Images are
-        processed transiently. Only confirmed details and extracted text are
-        saved.
+        Upload a clear photo. Review every detail before saving.{" "}
+        {user
+          ? "Confirmed scans are stored privately."
+          : "Demo images are processed transiently. Only details and extracted text are saved."}
       </p>
       <label className="drop">
         <ScanLine size={42} />
@@ -922,7 +992,7 @@ export default function Page() {
         />
       </label>
       <p>
-        {process.env.NEXT_PUBLIC_AI === "on"
+        {cloud
           ? "Uploads and captures are sent to OpenAI."
           : "Local OCR reads printed receipts. Object discovery needs OpenAI."}
       </p>
@@ -1051,6 +1121,28 @@ export default function Page() {
     <section>
       <h2>Ask Before</h2>
       <p>Local record search · Answers come from saved entries.</p>
+      {cloud && (
+        <>
+          <button
+            className="link"
+            disabled={!ask || busy}
+            onClick={() =>
+              run(async () => Answer(await call("ask", { question: ask })))
+            }
+          >
+            {busy
+              ? "Searching…"
+              : "Ask OpenAI using saved records and documents"}
+          </button>
+          {answer && (
+            <>
+              <p>{answer.answer}</p>
+              {answer.sources.length > 0 &&
+                history(d.logs.filter((l) => answer.sources.includes(l.id)))}
+            </>
+          )}
+        </>
+      )}
       <form
         className="actions"
         onSubmit={(e) => {
@@ -1062,7 +1154,10 @@ export default function Page() {
           aria-label="Question"
           placeholder="Ask about your belongings…"
           value={ask}
-          onChange={(e) => Ask(e.target.value)}
+          onChange={(e) => {
+            Ask(e.target.value);
+            Answer(undefined);
+          }}
         />
         <button className="primary" aria-label="Send">
           <Send />
@@ -1080,6 +1175,7 @@ export default function Page() {
           key={x}
           onClick={() => {
             Ask(x);
+            Answer(undefined);
             Search(x);
           }}
         >
@@ -1220,6 +1316,13 @@ export default function Page() {
           )
             return;
           if (user && db) {
+            const paths = [
+              ...new Set(d.logs.flatMap((l) => (l.path ? [l.path] : []))),
+            ];
+            if (paths.length) {
+              const removed = await db.storage.from("before").remove(paths);
+              if (removed.error) return T(removed.error.message);
+            }
             const { error } = await db.rpc("delete_self");
             if (error) return T(error.message);
             await db.auth.signOut();
@@ -1316,9 +1419,7 @@ export default function Page() {
             </button>
           </div>
           <p>
-            {process.env.NEXT_PUBLIC_AI === "on"
-              ? "Sent to OpenAI for review."
-              : "Local rules · No live AI"}
+            {cloud ? "Sent to OpenAI for review." : "Local rules · No live AI"}
           </p>
           <button
             className="primary"
@@ -1372,6 +1473,22 @@ export default function Page() {
           ))}
           {modal === "Review scan" && (
             <>
+              <label>
+                Mark related responsibility completed on the first record date
+                <select
+                  value={linked}
+                  onChange={(e) => LinkTask(e.target.value)}
+                >
+                  <option value="">History only</option>
+                  {all
+                    .filter((t) => t.asset === rows[0]?.asset)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
               {field("First item mileage (km)", km, K, "number")}
               {field("Warranty expiry", warranty, W, "date")}
               <button
@@ -1383,9 +1500,13 @@ export default function Page() {
             </>
           )}
           <button
-            disabled={!rows.length}
+            disabled={!rows.length || busy}
             className="primary"
-            onClick={() => commitRows(modal === "Review scan")}
+            onClick={() =>
+              run(async () => {
+                await commitRows(modal === "Review scan");
+              })
+            }
           >
             Confirm and save
           </button>

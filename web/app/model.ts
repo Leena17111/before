@@ -77,6 +77,7 @@ export type Log = {
   cost?: number;
   due?: string;
   doc?: string;
+  path?: string;
   hash?: string;
   task?: string;
 };
