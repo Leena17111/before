@@ -7,7 +7,8 @@
     "test": "vitest run model.test.ts",
     "build": "next build --webpack",
     "dev": "next dev --webpack",
-    "start": "next start"
+    "start": "next start",
+    "prebuild": "node scripts/migrate.mjs"
   },
   "keywords": [],
   "author": "",
@@ -26,6 +27,7 @@
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
