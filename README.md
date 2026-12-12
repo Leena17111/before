@@ -61,3 +61,7 @@ For email, configure RESEND_API_KEY and a verified RESEND_FROM in the worker and
 In My Life → Add belonging, upload a PNG, JPEG or WebP (5 MB, 16 MP maximum), or use Take photo on supported phones. The demo also includes a sample subscription. Confirm the suggested details before saving. The image is processed without attaching it to the record. Subscription renewal dates appear in the passport. Add a responsibility separately for reminders.
 
 Tesseract reads visible text on the API server. For local development run `python install_vision.py` inside api to also recognize common household objects without credentials. The Docker image includes this step. It downloads and verifies the [ONNX Model Zoo MobileNetV2 model](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet) (Apache 2.0). Recognition covers a limited list of object types. Cloud AI mode uses OpenAI instead.
+
+## Optional Gemini on Vercel
+
+Add GEMINI_API_KEY as a sensitive Production variable in Vercel and redeploy. Leave NEXT_PUBLIC_AI off. The Next.js server route uses the signed-in user's Supabase token and the usage limit in db/003_ai.sql. The production build runs that migration. GEMINI_MODEL can override the Flash Lite default. No Gemini key is required for guest mode. Enable Gemini per session under Settings. Use synthetic data for the free tier. Gemini answers use bounded record context and document excerpts. The original OpenAI route remains available in separate deployments for vector retrieval.

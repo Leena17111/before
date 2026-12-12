@@ -4,10 +4,12 @@ import type { Asset } from "./model";
 
 export default function Photo({
   cloud,
+  provider,
   call,
   apply,
 }: {
   cloud: boolean;
+  provider: string;
   call: (path: string, form: FormData) => Promise<any>;
   apply: (fields: Partial<Asset>, previous: Partial<Asset>) => void;
 }) {
@@ -108,8 +110,8 @@ export default function Photo({
         />
       ))}
       <small>
-        {cloud ? "Sent to OpenAI" : "Processed on the demo server"} · Image
-        isn’t saved. Crop out personal details.
+        {cloud ? "Sent to " + provider : "Processed on the Before server"} ·
+        Image isn’t saved. Crop out personal details.
       </small>
       {!cloud && (
         <button

@@ -19,7 +19,7 @@ try {
   stage = "migration ledger";
   await client.query("create schema if not exists before_internal");
   await client.query("create table if not exists before_internal.migrations(name text primary key, installed_at timestamptz default now())");
-  for (const file of ["001_before", "seed", "002_delivery", "cron"]) {
+  for (const file of ["001_before", "seed", "002_delivery", "cron", "003_ai"]) {
     stage = file;
     if ((await client.query("select 1 from before_internal.migrations where name=$1", [file])).rowCount) continue;
     const sql = await readFile(new URL("../../db/" + file + ".sql", import.meta.url), "utf8");

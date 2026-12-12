@@ -185,6 +185,8 @@ function field(
 export default function Page() {
   const [linked, LinkTask] = useState(""),
     [answer, Answer] = useState<{ answer: string; sources: string[] }>();
+  const [available, setAvailable] = useState(false),
+    [gemini, setGemini] = useState(false);
   const [data, D] = useState<Data>(),
     [user, U] = useState(""),
     [page, P] = useState(0),
@@ -223,6 +225,10 @@ export default function Page() {
       const u = (await db?.auth.getUser())?.data.user;
       if (u && db) {
         U(u.id);
+        fetch("/api/ai")
+          .then((r) => r.json())
+          .then((x) => setAvailable(x.enabled === true))
+          .catch(() => {});
         const res = await db
           .from("workspaces")
           .select("body")
@@ -250,7 +256,10 @@ export default function Page() {
     }
   }, [toast]);
   if (!data) return <main>{toast || "Opening Before…"}</main>;
-  const cloud = !!user && process.env.NEXT_PUBLIC_AI === "on";
+  const useGemini = !!user && available && gemini;
+  const cloud =
+    useGemini || (!!user && !available && process.env.NEXT_PUBLIC_AI === "on");
+  const provider = useGemini ? "Google Gemini" : "OpenAI";
   const d = data,
     find = (id: string) => d.assets.find((a) => a.id === id),
     all = d.tasks
@@ -616,22 +625,30 @@ export default function Page() {
   );
   async function call(path: string, body: FormData | object) {
     const form = body instanceof FormData;
-    const res = await fetch("/service/" + path, {
-      method: "POST",
-      headers: {
-        ...(form ? {} : { "Content-Type": "application/json" }),
-        ...(cloud && db
-          ? {
-              Authorization:
-                "Bearer " +
-                (await db.auth.getSession()).data.session?.access_token,
-            }
-          : {}),
+    if (useGemini && form && Number((body.get("file") as File)?.size) > 4000000)
+      throw Error("Choose an image up to 4 MB.");
+    const res = await fetch(
+      useGemini && path !== "plan" ? "/api/ai" : "/service/" + path,
+      {
+        method: "POST",
+        headers: {
+          ...(form ? {} : { "Content-Type": "application/json" }),
+          ...(path !== "plan" && cloud && db
+            ? {
+                Authorization:
+                  "Bearer " +
+                  (await db.auth.getSession()).data.session?.access_token,
+              }
+            : {}),
+        },
+        body: form ? body : JSON.stringify(body),
       },
-      body: form ? body : JSON.stringify(body),
-    });
+    );
     if (!res.ok) {
-      if (res.status === 404) throw Error("Backend setup is still in progress. Please try again later.");
+      if (res.status === 404)
+        throw Error(
+          "Backend setup is still in progress. Please try again later.",
+        );
       const detail = (await res.json().catch(() => ({}))).detail;
       throw Error(
         typeof detail === "string"
@@ -996,8 +1013,8 @@ export default function Page() {
       </label>
       <p>
         {cloud
-          ? "Uploads and captures are sent to OpenAI."
-          : "Local OCR reads printed receipts. Object discovery needs OpenAI."}
+          ? "Uploads up to 4 MB are sent to " + provider + "."
+          : "Local OCR reads printed receipts. Use Add belonging for object recognition."}
       </p>
       <a className="link" href="/receipt.png" download>
         Download sample receipt <ArrowRight />
@@ -1124,6 +1141,11 @@ export default function Page() {
     <section>
       <h2>Ask Before</h2>
       <p>Local record search · Answers come from saved entries.</p>
+      {user && available && !gemini && (
+        <button className="link" onClick={() => go(7)}>
+          Enable optional Gemini in Settings
+        </button>
+      )}
       {cloud && (
         <>
           <button
@@ -1135,7 +1157,7 @@ export default function Page() {
           >
             {busy
               ? "Searching…"
-              : "Ask OpenAI using saved records and documents"}
+              : "Ask " + provider + " using saved records and documents"}
           </button>
           {answer && (
             <>
@@ -1235,6 +1257,29 @@ export default function Page() {
   const settings = (
     <section>
       <h2>Profile & preferences</h2>
+      {user && available && (
+        <>
+          <h3>Optional AI</h3>
+          <p>
+            With Gemini on, captures and photos go to Google. Asking Gemini also
+            sends saved belongings, tasks and up to 50 recent activities with
+            document excerpts. Google may use free-tier inputs for product
+            improvement. Use sample data only. Avoid sensitive information.
+            Limit of 10 requests per day.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={gemini}
+              onChange={(e) => {
+                setGemini(e.target.checked);
+                Answer(undefined);
+              }}
+            />{" "}
+            Enable Google Gemini for this session
+          </label>
+        </>
+      )}
       <p>
         {user
           ? "Signed in · Supabase"
@@ -1423,7 +1468,9 @@ export default function Page() {
             </button>
           </div>
           <p>
-            {cloud ? "Sent to OpenAI for review." : "Local rules · No live AI"}
+            {cloud
+              ? "Sent to " + provider + " for review."
+              : "Local rules · No live AI"}
           </p>
           <button
             className="primary"
@@ -1646,6 +1693,7 @@ export default function Page() {
         <>
           {modal === "Add belonging" && (
             <Photo
+              provider={provider}
               cloud={cloud}
               call={call}
               apply={(fields, previous) =>
