@@ -35,3 +35,11 @@ def test_ai_requires_login():
     assert (
         c.post("/extract", data={"cloud": "true", "text": "hello"}).status_code == 401
     )
+
+
+def test_push_targets():
+    from delivery import allowed
+
+    assert allowed("https://fcm.googleapis.com/fcm/send/example")
+    assert not allowed("https://fcm.googleapis.com.attacker.example/send")
+    assert not allowed("https://localhost/test")

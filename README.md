@@ -49,3 +49,9 @@ Use localhost or HTTPS for microphone access, file hashing and installation. Bro
 Run `python -m pytest` in api with its environment activated. From web run `npm test`, `node isolation.mjs`, `npm run build` and `npx playwright install chromium`. With both servers running, run `npx playwright test`. Set CHROMIUM to an existing Chromium binary if needed. The database suite runs the migration against embedded PostgreSQL with mock Auth and Storage schemas.
 
 See [architecture, ER diagram and API](docs/architecture.md) and [implementation status](TASKS.md).
+
+## Optional delivery
+
+Run [002_delivery.sql](db/002_delivery.sql) after the base migration and enable [the Cron queue](db/cron.sql). Schedule a separate private Python 3.12 job to run `cd api && python delivery.py` daily at 00:10 UTC after installing api/requirements.txt. Supply SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY only to this job for delivery. Keep the service role out of the API and frontend.
+
+For email, configure RESEND_API_KEY and a verified RESEND_FROM in the worker and NEXT_PUBLIC_EMAIL_REMINDERS=on on the web build. For push, supply a VAPID key pair, the public part in NEXT_PUBLIC_VAPID_PUBLIC_KEY and the private base64url part in VAPID_PRIVATE_KEY on the worker. Set VAPID_SUBJECT to a mailto contact. Rebuild the web app, sign in and opt in under Settings. Delivery is off by default. Push supports one subscription per account and allowlisted Chrome, Firefox and Apple push hosts. Alerts are generic and use each outstanding calendar deadline once per channel. A mileage-only forecast does not enqueue a notification.

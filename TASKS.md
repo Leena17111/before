@@ -6,6 +6,6 @@
 - [x] Insights. Recorded and estimated spending, on-time rate, monthly activity, usage forecasts and local record search.
 - [x] Engineering. Migration, seed, API guide, deployment configuration, CI, unit tests, local PostgreSQL isolation and Chromium walkthrough.
 - [ ] Validate email login, account deletion, private uploads, Cron, OpenAI vision and pgvector answers against configured hosted services. Integration code is present. Local tests simulate Auth and do not call external AI.
-- [ ] Add outbound Resend and Web Push delivery. The current app has in-app alerts and an optional SQL queue.
+- [x] Implement opt-in Resend and Web Push delivery with Cron queue. Provider delivery still requires hosted verification.
 - [ ] Extend document support beyond image uploads and add multi-page manuals, richer neglect analytics and localization beyond Malaysia. The current UI uses Radix primitives and custom CSS with Tailwind. It has no dark theme.
 - [ ] Verify hosted deployment, harden concurrency, rate limits and object cleanup before production.

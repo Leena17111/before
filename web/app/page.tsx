@@ -1,4 +1,5 @@
 "use client";
+import Reminders from "./reminders";
 import { useState, useEffect, ReactNode } from "react";
 import { createClient } from "@supabase/supabase-js";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -1272,6 +1273,7 @@ export default function Page() {
           />
         </label>
       ))}
+      {user && db && <Reminders db={db} user={user} />}
       <h3>Account</h3>
       {db ? (
         user ? (
