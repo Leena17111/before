@@ -1,3 +1,4 @@
+import { rootCertificates } from "node:tls";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
 
@@ -7,7 +8,7 @@ const url = new URL(process.env.POSTGRES_URL);
 url.search = "";
 const client = new pg.Client({
   connectionString: url.href,
-  ssl: { rejectUnauthorized: true },
+  ssl: { rejectUnauthorized: true, ca: [...rootCertificates, await readFile(new URL("./supabase-ca.crt",import.meta.url),"utf8")] },
   connectionTimeoutMillis: 15000
 });
 let stage = "connection";
